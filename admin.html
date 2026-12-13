@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KoperasiKu Admin</title>
+<style>
+  :root{
+    --blue-dark:#1a4f8a; --blue:#2b6cb0; --blue-light:#3182ce; --yellow:#ffd166; --yellow-ink:#2d2a1f;
+    --bg:#f7f9fc; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e3e8ef;
+    --ok:#15803d; --ok-bg:#dcfce7; --err:#b42318; --err-bg:#fee4e2; --warn:#8a5a00; --warn-bg:#fff1c7; --info:#1e5a9c; --info-bg:#dbeafe;
+    --side:260px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+  button,input,select{font:inherit}
+  a{color:inherit}
+
+  /* ===== Topbar ===== */
+  .topbar{position:fixed;inset:0 0 auto 0;height:60px;z-index:30;display:flex;align-items:center;gap:12px;padding:0 16px;
+    background:linear-gradient(120deg,var(--blue-dark),var(--blue-light));color:#fff}
+  .brand{font-weight:700;font-size:1.25rem;margin-right:8px;white-space:nowrap}
+  .brand small{font-weight:400;font-size:.75rem;opacity:.85;margin-left:6px}
+  .iconbtn{background:transparent;border:0;color:#fff;font-size:1.3rem;cursor:pointer;border-radius:8px;width:40px;height:40px;position:relative}
+  .iconbtn:hover{background:rgba(255,255,255,.15)}
+  .badge-dot{position:absolute;top:2px;right:0;background:#ef4444;color:#fff;border-radius:10px;font-size:.65rem;min-width:18px;height:18px;line-height:18px;text-align:center;font-weight:700}
+  .spacer{flex:1}
+  .userchip{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);padding:5px 12px 5px 6px;border-radius:30px;font-weight:700;font-size:.9rem}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-size:.85rem;color:var(--yellow-ink)}
+  #menuBtn{display:none}
+
+  /* ===== Sidebar ===== */
+  .sidebar{position:fixed;top:60px;bottom:0;left:0;width:var(--side);background:#fff;border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto;z-index:20;transition:transform .2s}
+  .sidebar .who{background:linear-gradient(120deg,var(--blue),var(--blue-light));color:#fff;border-radius:12px;padding:12px;margin-bottom:12px}
+  .sidebar .who b{display:block}
+  .sidebar .who span{font-size:.8rem;opacity:.9}
+  .sidebar nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;text-decoration:none;color:var(--ink);margin-bottom:2px}
+  .sidebar nav a:hover{background:#eef3fa}
+  .sidebar nav a[aria-current="page"]{background:#e3eefb;color:var(--blue-dark);font-weight:700}
+  .sidebar nav .ico{width:24px;text-align:center}
+  .sidebar hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+  .scrim{display:none;position:fixed;inset:60px 0 0 0;background:rgba(0,0,0,.35);z-index:15}
+
+  /* ===== Konten ===== */
+  main{margin-left:var(--side);padding:84px 20px 40px}
+  .page{max-width:1000px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:1.5rem;color:var(--blue-dark)}
+  .lead{margin:0 0 16px;color:var(--muted)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .toolbar .search{flex:1;min-width:180px;position:relative}
+  .toolbar input[type=search]{width:100%;padding:10px 12px 10px 34px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+  .toolbar .search::before{content:"🔍";position:absolute;left:10px;top:9px;font-size:.9rem;opacity:.6}
+  select,input[type=text],input[type=number]{padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  .toolbar select{width:auto}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+  input[aria-invalid="true"]{border-color:var(--err);background:#fff8f7}
+
+  .btn{border:1px solid transparent;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--yellow);color:var(--yellow-ink)}
+  .btn.primary:hover{filter:brightness(.95)}
+  .btn.ghost{background:#fff;border-color:#cbd5e1;color:var(--ink)}
+  .btn.danger{background:#fff;border-color:var(--err);color:var(--err)}
+  .btn.sm{padding:5px 10px;font-size:.82rem}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .stat{padding:16px}
+  .stat span{color:var(--muted);font-size:.85rem}
+  .stat b{display:block;font-size:1.7rem;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#fafbfd}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .prod{display:flex;align-items:center;gap:10px;font-weight:700}
+  .prod .em{font-size:1.5rem}
+  .pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.75rem;font-weight:700}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .pill.low{background:var(--warn-bg);color:var(--warn)}
+  .pill.out{background:var(--err-bg);color:var(--err)}
+  .pill.Baru{background:var(--info-bg);color:var(--info)}
+  .pill.Siap{background:var(--warn-bg);color:var(--warn)}
+  .pill.Diambil{background:var(--ok-bg);color:var(--ok)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .empty{padding:48px 16px;text-align:center;color:var(--muted)}
+  .empty svg{width:140px;height:auto;margin-bottom:8px}
+  .empty b{display:block;color:var(--ink);font-size:1.1rem}
+  .section-title{margin:22px 0 10px;font-size:1.05rem;color:var(--blue-dark)}
+
+  /* ===== Dialog ===== */
+  dialog{border:0;border-radius:14px;padding:0;width:min(440px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(15,23,42,.45)}
+  dialog form{padding:20px}
+  dialog h2{margin:0 0 12px;color:var(--blue-dark);font-size:1.2rem}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-weight:700;font-size:.85rem;margin-bottom:4px}
+  .field .err{color:var(--err);font-size:.8rem;min-height:1em;margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+
+  /* ===== Toast ===== */
+  #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50;max-width:min(380px,92vw)}
+  .toast{background:#fff;border-left:5px solid var(--blue);box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px 14px;border-radius:8px}
+  .toast.err{border-left-color:var(--err)}
+  .toast.ok{border-left-color:var(--ok)}
+
+  @media (max-width:900px){
+    #menuBtn{display:inline-block}
+    .sidebar{transform:translateX(-100%);box-shadow:4px 0 18px rgba(0,0,0,.2)}
+    body.menu-open .sidebar{transform:none}
+    body.menu-open .scrim{display:block}
+    main{margin-left:0;padding:80px 14px 40px}
+    .brand small,.userchip .nm{display:none}
+    .userchip{padding:5px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Buka menu">☰</button>
+  <div class="brand">KoperasiKu<small>Admin</small></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="bellBtn" aria-label="Pesanan baru">🔔<span class="badge-dot" id="bellCount">0</span></button>
+  <div class="userchip"><span class="avatar">P</span><span class="nm">Petugas koperasi</span></div>
+</header>
+
+<aside class="sidebar" id="sidebar" aria-label="Menu utama">
+  <div class="who"><b>Petugas koperasi</b><span>Pengelola alat tulis kampus</span></div>
+  <nav>
+    <a href="#dasbor" data-page="dasbor"><span class="ico">🏠</span>Dasbor</a>
+    <a href="#produk" data-page="produk"><span class="ico">📦</span>Produk &amp; Stok</a>
+    <a href="#pesanan" data-page="pesanan"><span class="ico">🧾</span>Pesanan</a>
+    <a href="#laporan" data-page="laporan"><span class="ico">📊</span>Laporan</a>
+    <hr>
+    <a href="index.html" id="siteLink"><span class="ico">🛍️</span>Lihat situs KoperasiKu</a>
+    <a href="#pengaturan" data-page="pengaturan"><span class="ico">⚙️</span>Pengaturan</a>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<main><div class="page" id="view"></div></main>
+
+<dialog id="dlgProduk">
+  <form id="formProduk" method="dialog" novalidate>
+    <h2 id="dpTitle">Tambah produk</h2>
+    <div class="grid2">
+      <div class="field"><label for="pKode">Kode barang</label><input type="text" id="pKode" placeholder="AT01" maxlength="8"><div class="err" id="ePKode"></div></div>
+      <div class="field"><label for="pIkon">Ikon</label>
+        <select id="pIkon"><option>✒️</option><option>📓</option><option>📁</option><option>✏️</option><option>🧽</option><option>📏</option><option>✂️</option><option>📎</option><option>📦</option></select></div>
+    </div>
+    <div class="field"><label for="pNama">Nama barang</label><input type="text" id="pNama" maxlength="40" placeholder="Pulpen"><div class="err" id="ePNama"></div></div>
+    <div class="grid2">
+      <div class="field"><label for="pHarga">Harga satuan (Rp)</label><input type="number" id="pHarga" min="100" step="1" inputmode="numeric"><div class="err" id="ePHarga"></div></div>
+      <div class="field"><label for="pStok">Stok</label><input type="number" id="pStok" min="0" step="1" inputmode="numeric"><div class="err" id="ePStok"></div></div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="submit" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPesanan">
+  <form id="formPesanan" method="dialog" novalidate>
+    <h2>Tambah pesanan</h2>
+    <div class="field"><label for="oProduk">Barang</label><select id="oProduk"></select><div class="err" id="eOProduk"></div></div>
+    <div class="field"><label for="oQty">Jumlah</label><input type="number" id="oQty" min="1" step="1" inputmode="numeric"><div class="err" id="eOQty"></div></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="submit" class="btn primary">Simpan pesanan</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============ Penyimpanan ============
+   Kunci & skema ini sengaja sederhana agar bisa dibaca juga oleh situs KoperasiKu
+   (jika admin.html ditaruh satu folder dengan index.html, sehingga satu origin):
+   koperasiku:produk  -> [{kode, nama, harga, stok, ikon}]
+   koperasiku:pesanan -> [{id, kode, qty, status, waktu}]  status: Baru | Siap | Diambil */
+const K_PRODUK = "koperasiku:produk", K_PESANAN = "koperasiku:pesanan";
+const SEED_PRODUK = [
+  { kode: "AT01", nama: "Pulpen",      harga: 3000, stok: 50, ikon: "✒️" },
+  { kode: "AT02", nama: "Buku tulis",  harga: 6000, stok: 30, ikon: "📓" },
+  { kode: "AT03", nama: "Map plastik", harga: 2000, stok: 40, ikon: "📁" }
+];
+function load(key, fallback) {
+  try { const r = localStorage.getItem(key); if (r) { const v = JSON.parse(r); if (Array.isArray(v)) return v; } } catch (e) {}
+  return fallback;
+}
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+let produk = load(K_PRODUK, SEED_PRODUK.map(p => ({ ...p })));
+let pesanan = load(K_PESANAN, []);
+const persist = () => { save(K_PRODUK, produk); save(K_PESANAN, pesanan); };
+
+/* ============ Util ============ */
+const $ = id => document.getElementById(id);
+const rupiah = n => "Rp" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const cari = kode => produk.find(p => p.kode === kode);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === "class") e.className = props[k];
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+function toast(msg, kind) {
+  const t = el("div", { class: "toast " + (kind || "") }, msg);
+  $("toasts").append(t);
+  setTimeout(() => t.remove(), 4500);
+}
+function nextOrderId() {
+  let n = 1;
+  while (pesanan.some(o => o.id === "P" + String(n).padStart(2, "0"))) n++;
+  return "P" + String(n).padStart(2, "0");
+}
+function stokPill(s) {
+  if (s <= 0) return el("span", { class: "pill out" }, "Habis");
+  if (s <= 5) return el("span", { class: "pill low" }, "Menipis · " + s);
+  return el("span", { class: "pill ok" }, String(s));
+}
+const nilaiPesanan = o => { const p = cari(o.kode); return p ? p.harga * o.qty : 0; };
+
+/* ============ Validasi ============ */
+function intVal(raw, min, max, label) {
+  const s = String(raw).trim();
+  if (s === "") return { err: label + " wajib diisi." };
+  if (!/^-?\d+$/.test(s)) return { err: label + " harus bilangan bulat." };
+  const n = parseInt(s, 10);
+  if (n < min) return { err: label + " minimal " + min + "." };
+  if (n > max) return { err: label + " maksimal " + max + "." };
+  return { v: n };
+}
+function setErr(inputId, errId, msg) {
+  const i = $(inputId), e = $(errId);
+  e.textContent = msg || "";
+  if (msg) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid");
+}
+
+/* ============ Halaman ============ */
+const views = {};
+
+views.dasbor = () => {
+  const aktif = pesanan.filter(o => o.status !== "Diambil");
+  const nilai = pesanan.reduce((s, o) => s + nilaiPesanan(o), 0);
+  const menipis = produk.filter(p => p.stok <= 5).length;
+  const root = el("div");
+  root.append(el("h1", null, "Dasbor"), el("p", { class: "lead" }, "Ringkasan pemesanan alat tulis koperasi."));
+  const stats = el("div", { class: "stats" });
+  [["Jumlah produk", produk.length], ["Pesanan belum diambil", aktif.length], ["Nilai semua pesanan", rupiah(nilai)], ["Stok menipis / habis", menipis]]
+    .forEach(([l, v]) => stats.append(el("div", { class: "card stat" }, el("span", null, l), el("b", null, String(v)))));
+  root.append(stats, el("h2", { class: "section-title" }, "Pesanan terbaru"), tabelPesanan(pesanan.slice(-5).reverse(), false));
+  return root;
+};
+
+views.produk = () => {
+  const root = el("div");
+  root.append(el("h1", null, "Produk & Stok"), el("p", { class: "lead" }, "Kelola barang yang tampil di katalog KoperasiKu."));
+  const q = el("input", { type: "search", placeholder: "Cari nama atau kode", "aria-label": "Cari produk" });
+  const tb = el("div", { class: "toolbar" }, el("div", { class: "search" }, q),
+    el("button", { class: "btn primary", onclick: () => bukaProduk() }, "+ Tambah"));
+  const holder = el("div", { class: "card" });
+  const draw = () => {
+    holder.textContent = "";
+    const kw = q.value.trim().toLowerCase();
+    const list = produk.filter(p => !kw || p.nama.toLowerCase().includes(kw) || p.kode.toLowerCase().includes(kw));
+    if (!list.length) { holder.append(kosong(kw ? "Produk tidak ditemukan" : "Belum ada produk", kw ? "Coba kata kunci lain." : "Klik “Tambah” untuk membuat produk pertama.")); return; }
+    const tbody = el("tbody");
+    list.forEach(p => tbody.append(el("tr", null,
+      el("td", null, el("div", { class: "prod" }, el("span", { class: "em" }, p.ikon), el("div", null, p.nama, el("div", { style: "font-weight:400;color:var(--muted);font-size:.8rem" }, p.kode)))),
+      el("td", { class: "num" }, rupiah(p.harga)),
+      el("td", null, stokPill(p.stok)),
+      el("td", null, el("div", { class: "actions" },
+        el("button", { class: "btn ghost sm", onclick: () => bukaProduk(p.kode) }, "Ubah"),
+        el("button", { class: "btn danger sm", onclick: () => hapusProduk(p.kode) }, "Hapus"))))));
+    holder.append(el("div", { class: "tablewrap" }, el("table", null,
+      el("thead", null, el("tr", null, el("th", null, "Produk"), el("th", { class: "num" }, "Harga"), el("th", null, "Stok"), el("th", null, "Aksi"))), tbody)));
+  };
+  q.addEventListener("input", draw); draw();
+  root.append(tb, holder);
+  return root;
+};
+
+function tabelPesanan(list, aksi) {
+  const card = el("div", { class: "card" });
+  if (!list.length) { card.append(kosong("Belum ada pesanan", "Pesanan dari situs atau tombol “Tambah” akan muncul di sini.")); return card; }
+  const tbody = el("tbody");
+  list.forEach(o => {
+    const p = cari(o.kode);
+    const statusCell = aksi
+      ? (() => { const s = el("select", { "aria-label": "Status " + o.id }); ["Baru", "Siap", "Diambil"].forEach(x => { const op = el("option", { value: x }, x); if (x === o.status) op.selected = true; s.append(op); });
+          s.addEventListener("change", () => { o.status = s.value; persist(); toast("Status " + o.id + " menjadi " + o.status + ".", "ok"); render(); }); s.style.width = "auto"; return s; })()
+      : el("span", { class: "pill " + o.status }, o.status);
+    const cells = [
+      el("td", null, o.id),
+      el("td", null, el("div", { class: "prod" }, el("span", { class: "em" }, p ? p.ikon : "❔"), p ? p.nama : o.kode + " (dihapus)")),
+      el("td", { class: "num" }, String(o.qty)),
+      el("td", { class: "num" }, rupiah(nilaiPesanan(o))),
+      el("td", null, statusCell)
+    ];
+    if (aksi) cells.push(el("td", null, el("button", { class: "btn danger sm", onclick: () => batalkan(o.id) }, "Batalkan")));
+    tbody.append(el("tr", null, ...cells));
+  });
+  const head = ["ID", "Barang", "Jml", "Nilai", "Status"]; if (aksi) head.push("Aksi");
+  card.append(el("div", { class: "tablewrap" }, el("table", null,
+    el("thead", null, el("tr", null, ...head.map((h, i) => el("th", { class: (i === 2 || i === 3) ? "num" : "" }, h)))), tbody)));
+  return card;
+}
+
+let filterStatus = "Semua";
+views.pesanan = () => {
+  const root = el("div");
+  root.append(el("h1", null, "Pesanan"), el("p", { class: "lead" }, "Pesanan baru mengurangi stok. Pembatalan mengembalikannya."));
+  const f = el("select", { "aria-label": "Saring status" });
+  ["Semua", "Baru", "Siap", "Diambil"].forEach(x => { const o = el("option", { value: x }, x === "Semua" ? "Semua status" : x); if (x === filterStatus) o.selected = true; f.append(o); });
+  f.addEventListener("change", () => { filterStatus = f.value; render(); });
+  root.append(el("div", { class: "toolbar" }, el("div", { style: "flex:1" }), f,
+    el("button", { class: "btn primary", onclick: bukaPesanan }, "+ Tambah")));
+  const list = pesanan.filter(o => filterStatus === "Semua" || o.status === filterStatus);
+  root.append(tabelPesanan(list.slice().reverse(), true));
+  return root;
+};
+
+views.laporan = () => {
+  const root = el("div");
+  root.append(el("h1", null, "Laporan"), el("p", { class: "lead" }, "Jumlah unit yang harus disiapkan untuk tiap barang."));
+  const rows = produk.map(p => {
+    const os = pesanan.filter(o => o.kode === p.kode);
+    return { p, unit: os.reduce((s, o) => s + o.qty, 0), nilai: os.reduce((s, o) => s + o.qty * p.harga, 0) };
+  });
+  const tu = rows.reduce((s, r) => s + r.unit, 0), tn = rows.reduce((s, r) => s + r.nilai, 0);
+  const tbody = el("tbody");
+  rows.forEach(r => tbody.append(el("tr", null, el("td", null, el("div", { class: "prod" }, el("span", { class: "em" }, r.p.ikon), r.p.nama)),
+    el("td", { class: "num" }, String(r.unit)), el("td", { class: "num" }, rupiah(r.nilai)))));
+  tbody.append(el("tr", null, el("td", { style: "font-weight:700" }, "Total"), el("td", { class: "num", style: "font-weight:700" }, String(tu)), el("td", { class: "num", style: "font-weight:700" }, rupiah(tn))));
+  root.append(el("div", { class: "card" }, rows.length
+    ? el("div", { class: "tablewrap" }, el("table", null, el("thead", null, el("tr", null, el("th", null, "Barang"), el("th", { class: "num" }, "Unit"), el("th", { class: "num" }, "Nilai"))), tbody))
+    : kosong("Belum ada data", "Tambah produk dan pesanan terlebih dahulu.")));
+  return root;
+};
+
+views.pengaturan = () => {
+  const root = el("div");
+  root.append(el("h1", null, "Pengaturan"), el("p", { class: "lead" }, "Data tersimpan di peramban ini saja (localStorage)."));
+  root.append(el("div", { class: "card", style: "padding:16px" },
+    el("p", { style: "margin-top:0" }, "Kembalikan data contoh (3 produk, tanpa pesanan). Semua perubahan Anda akan dihapus."),
+    el("button", { class: "btn danger", onclick: () => {
+      if (!confirm("Hapus semua data dan kembalikan data contoh?")) return;
+      produk = SEED_PRODUK.map(p => ({ ...p })); pesanan = []; persist(); toast("Data dikembalikan ke contoh.", "ok"); render();
+    } }, "Reset data")));
+  return root;
+};
+
+function kosong(judul, teks) {
+  const d = el("div", { class: "empty" });
+  d.innerHTML = '<svg viewBox="0 0 140 100" aria-hidden="true"><ellipse cx="70" cy="90" rx="50" ry="6" fill="#e3e8ef"/><rect x="30" y="30" width="80" height="55" rx="8" fill="#dbeafe"/><rect x="40" y="20" width="60" height="18" rx="6" fill="#93c5fd"/><circle cx="70" cy="58" r="14" fill="#2b6cb0"/><path d="M70 51v14M63 58h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  d.append(el("b", null, judul), teks);
+  return d;
+}
+
+/* ============ Aksi ============ */
+let editKode = null;
+function bukaProduk(kode) {
+  editKode = kode || null;
+  const p = kode ? cari(kode) : null;
+  $("dpTitle").textContent = p ? "Ubah produk" : "Tambah produk";
+  $("pKode").value = p ? p.kode : ""; $("pKode").disabled = !!p;
+  $("pNama").value = p ? p.nama : ""; $("pHarga").value = p ? p.harga : ""; $("pStok").value = p ? p.stok : "";
+  $("pIkon").value = p ? p.ikon : "✒️";
+  ["pKode:ePKode", "pNama:ePNama", "pHarga:ePHarga", "pStok:ePStok"].forEach(x => { const [a, b] = x.split(":"); setErr(a, b, ""); });
+  $("dlgProduk").showModal();
+  (p ? $("pNama") : $("pKode")).focus();
+}
+$("formProduk").addEventListener("submit", e => {
+  e.preventDefault();
+  const kode = $("pKode").value.trim().toUpperCase(), nama = $("pNama").value.trim();
+  const h = intVal($("pHarga").value, 100, 10000000, "Harga"), s = intVal($("pStok").value, 0, 100000, "Stok");
+  let ok = true;
+  let ek = "";
+  if (!editKode) {
+    if (!kode) ek = "Kode wajib diisi.";
+    else if (!/^[A-Z0-9]{2,8}$/.test(kode)) ek = "Kode 2–8 huruf/angka tanpa spasi, mis. AT04.";
+    else if (cari(kode)) ek = "Kode " + kode + " sudah dipakai.";
+  }
+  setErr("pKode", "ePKode", ek); if (ek) ok = false;
+  const en = nama ? "" : "Nama barang wajib diisi."; setErr("pNama", "ePNama", en); if (en) ok = false;
+  setErr("pHarga", "ePHarga", h.err); if (h.err) ok = false;
+  setErr("pStok", "ePStok", s.err); if (s.err) ok = false;
+  if (!ok) { toast("Produk belum disimpan. Perbaiki isian yang ditandai.", "err"); return; }
+  if (editKode) { Object.assign(cari(editKode), { nama, harga: h.v, stok: s.v, ikon: $("pIkon").value }); toast("Produk " + editKode + " diperbarui.", "ok"); }
+  else { produk.push({ kode, nama, harga: h.v, stok: s.v, ikon: $("pIkon").value }); toast("Produk " + kode + " ditambahkan.", "ok"); }
+  persist(); $("dlgProduk").close(); render();
+});
+function hapusProduk(kode) {
+  if (pesanan.some(o => o.kode === kode)) { toast("Produk " + kode + " dipakai oleh pesanan. Batalkan pesanannya dulu.", "err"); return; }
+  if (!confirm("Hapus produk " + kode + "?")) return;
+  produk = produk.filter(p => p.kode !== kode); persist(); toast("Produk " + kode + " dihapus.", "ok"); render();
+}
+
+function bukaPesanan() {
+  if (!produk.length) { toast("Tambah produk terlebih dahulu.", "err"); return; }
+  const sel = $("oProduk"); sel.textContent = "";
+  produk.forEach(p => sel.append(el("option", { value: p.kode }, p.nama + " (" + p.kode + ") · stok " + p.stok)));
+  $("oQty").value = ""; setErr("oQty", "eOQty", ""); setErr("oProduk", "eOProduk", "");
+  $("dlgPesanan").showModal(); $("oQty").focus();
+}
+$("formPesanan").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = cari($("oProduk").value), q = intVal($("oQty").value, 1, 999, "Jumlah");
+  let err = q.err;
+  if (!err && p.stok < q.v) err = "Stok " + p.nama + " hanya " + p.stok + ". Kurangi jumlah.";
+  setErr("oQty", "eOQty", err);
+  if (err) { toast("Pesanan ditolak. " + err, "err"); return; }
+  const o = { id: nextOrderId(), kode: p.kode, qty: q.v, status: "Baru", waktu: Date.now() };
+  p.stok -= q.v; pesanan.push(o); persist();
+  $("dlgPesanan").close(); toast("Pesanan " + o.id + " diterima: " + q.v + " " + p.nama + " = " + rupiah(p.harga * q.v) + ".", "ok"); render();
+});
+function batalkan(id) {
+  const i = pesanan.findIndex(o => o.id === id); if (i < 0) return;
+  if (!confirm("Batalkan pesanan " + id + "?")) return;
+  const o = pesanan.splice(i, 1)[0], p = cari(o.kode);
+  if (p) p.stok += o.qty;
+  persist(); toast("Pesanan " + id + " dibatalkan. Stok dikembalikan " + o.qty + ".", "ok"); render();
+}
+
+document.querySelectorAll("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+
+/* ============ Navigasi ============ */
+function currentPage() { const h = location.hash.slice(1); return views[h] ? h : "dasbor"; }
+function render() {
+  const page = currentPage();
+  document.querySelectorAll(".sidebar nav a[data-page]").forEach(a => {
+    if (a.dataset.page === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  const v = $("view"); v.textContent = ""; v.append(views[page]());
+  const baru = pesanan.filter(o => o.status === "Baru").length;
+  $("bellCount").textContent = baru; $("bellCount").style.display = baru ? "" : "none";
+  document.title = "KoperasiKu Admin · " + page.charAt(0).toUpperCase() + page.slice(1);
+}
+window.addEventListener("hashchange", () => { document.body.classList.remove("menu-open"); render(); window.scrollTo(0, 0); });
+$("menuBtn").addEventListener("click", () => document.body.classList.toggle("menu-open"));
+$("scrim").addEventListener("click", () => document.body.classList.remove("menu-open"));
+$("bellBtn").addEventListener("click", () => { filterStatus = "Baru"; location.hash = "#pesanan"; render(); });
+render();
+</script>
+</body>
+</html>
